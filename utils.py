@@ -261,6 +261,14 @@ def resampling(time, v_sample, degree_sample, f_resampling, trig_rot):
 
 # ---------------------------------------------------------------
 # MED (Minimum Entropy Deconvolution) — 베어링 임펄스 강조
+#
+# 아래의 MEDA 함수는 Geoff McDonald 의 MATLAB 코드
+# "Minimum Entropy Deconvolution Multipack (MED, MEDA, OMEDA, MOMEDA, MCKD)"
+# (MATLAB Central File Exchange #53484, 2015) 을 Python 으로 옮긴 것이다.
+#   https://www.mathworks.com/matlabcentral/fileexchange/53484
+# 알고리즘: McDonald, G. L., & Zhao, Q. (2017). Multipoint optimal minimum entropy
+#   deconvolution and convolution fix: Application to vibration fault detection.
+#   Mechanical Systems and Signal Processing, 82, 461-477.
 # ---------------------------------------------------------------
 def MEDA(x, FilterSize=5, remain=False):
     """최소엔트로피 디콘볼루션 필터 계수와 필터링 결과 반환.
