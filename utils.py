@@ -14,7 +14,7 @@ filtering_zerophase(x, fs, ftype, f_low, f_high, f_cut, order=4)
                                             Butterworth 필터 — 영위상 (sosfiltfilt)
 hilbert_envelope(x)                         힐베르트 포락선
 resampling(t, v, deg, f_resampling, trig)   각도 기반 재샘플링 (order analysis)
-MEDA(x, FilterSize=5, remain=False)         최소엔트로피 디콘볼루션
+OMEDA(x, FilterSize=5, remain=False)        최소엔트로피 디콘볼루션
 feature_time(v)                             RMS / Skew / Kurt / CF
 feature_freq(v, fs, band)                   주파수 대역별 RMS
 feature(v, fs, band_energy_and_filter, band_from_envelope)
@@ -262,15 +262,48 @@ def resampling(time, v_sample, degree_sample, f_resampling, trig_rot):
 # ---------------------------------------------------------------
 # MED (Minimum Entropy Deconvolution) — 베어링 임펄스 강조
 #
-# 아래의 MEDA 함수는 Geoff McDonald 의 MATLAB 코드
+# 아래의 OMEDA 함수는 Geoff McDonald 의 MATLAB 묶음
 # "Minimum Entropy Deconvolution Multipack (MED, MEDA, OMEDA, MOMEDA, MCKD)"
-# (MATLAB Central File Exchange #53484, 2015) 을 Python 으로 옮긴 것이다.
+# (MATLAB Central File Exchange #53484, 2017) 에 든 omeda.m(비반복 해법)을
+# Python 으로 옮긴 것이다.
 #   https://www.mathworks.com/matlabcentral/fileexchange/53484
-# 알고리즘: McDonald, G. L., & Zhao, Q. (2017). Multipoint optimal minimum entropy
-#   deconvolution and convolution fix: Application to vibration fault detection.
-#   Mechanical Systems and Signal Processing, 82, 461-477.
+# 원 코드의 머리말이 밝힌 출처:
+#   비반복 해의 원 유도: Cabrelli, C. A. (1985). Minimum entropy deconvolution
+#     and simplicity: A noniterative algorithm. Geophysics, 50(3), 394-413.
+#     https://doi.org/10.1190/1.1441919
+#   컨볼루션 보정(convolution adjustment): McDonald, G. L., & Zhao, Q. (2017).
+#     Multipoint optimal minimum entropy deconvolution and convolution fix:
+#     Application to vibration fault detection. Mechanical Systems and Signal
+#     Processing, 82, 461-477. https://doi.org/10.1016/j.ymssp.2016.05.036
+#
+# 원 코드의 저작권 고지와 이용 조건(원 묶음의 license.txt 원문):
+#
+# Copyright (c) 2017, Geoff McDonald
+# All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are
+# met:
+#
+#     * Redistributions of source code must retain the above copyright
+#       notice, this list of conditions and the following disclaimer.
+#     * Redistributions in binary form must reproduce the above copyright
+#       notice, this list of conditions and the following disclaimer in
+#       the documentation and/or other materials provided with the distribution
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+# POSSIBILITY OF SUCH DAMAGE.
 # ---------------------------------------------------------------
-def MEDA(x, FilterSize=5, remain=False):
+def OMEDA(x, FilterSize=5, remain=False):
     """최소엔트로피 디콘볼루션 필터 계수와 필터링 결과 반환.
 
     Parameters
