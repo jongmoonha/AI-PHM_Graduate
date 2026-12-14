@@ -1,10 +1,14 @@
-numpy
-scipy
-matplotlib
-pandas
-librosa
-PyWavelets
-soundfile
+# 실습에 필요한 패키지.
+# 아래의 하한은 실행을 확인한 가장 낮은 버전이다 (Python 3.9 ~ 3.13 에서 13권 실행 확인).
+# 하한을 적지 않은 sympy 와 jupyter 는 sympy 1.14, jupyter 1.1 에서 확인하였다.
+# EMD-signal 은 버전에 따라 EEMD 의 결과 수치가 조금 달라진다 (1.10.0 과 1.10.16 에서 확인).
+numpy>=2.0
+scipy>=1.13
+matplotlib>=3.9
+pandas>=2.2
+librosa>=0.11
+PyWavelets>=1.6
+soundfile>=0.13
 sympy
-EMD-signal
+EMD-signal>=1.9
 jupyter

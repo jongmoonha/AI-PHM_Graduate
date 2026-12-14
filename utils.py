@@ -45,10 +45,11 @@ def fft(x, fs, n=None):
         FFT 길이. 기본값은 `len(x)`.
         - n > len(x) : 신호 끝에 0 을 붙여 **제로패딩** 후 FFT
           → bin 간격이 `fs/n` 으로 촘촘해져 피크 위치를 더 정밀히 읽을 수 있음
-        - n < len(x) : 신호를 `n` 샘플까지 잘라냄
+        - n < len(x) : 신호의 앞 `n` 샘플만 사용
         - n == None : 기본 (원 신호 그대로)
-        진폭 정규화는 **실제 데이터 길이** `N = len(x)` 기준이다
-        (제로패딩한 0 은 에너지가 아니므로 분모에 포함하지 않는다).
+        진폭 정규화의 분모는 **FFT 에 실제로 들어간 데이터 샘플 수**
+        `min(len(x), n)` 이다 (제로패딩한 0 은 에너지가 아니므로 분모에
+        포함하지 않고, 잘라낸 샘플도 포함하지 않는다).
 
     Returns
     -------
@@ -63,7 +64,7 @@ def fft(x, fs, n=None):
         n = N
     Xr = np.fft.rfft(x, n=n)
     f = np.fft.rfftfreq(n, d=1.0 / fs)
-    A = 2.0 * np.abs(Xr) / N
+    A = 2.0 * np.abs(Xr) / min(N, n)
     A[0] /= 2.0
     if n % 2 == 0:
         A[-1] /= 2.0
@@ -82,7 +83,8 @@ def fft_full(x, fs):
     Returns
     -------
     f : ndarray (N,)
-        주파수 축 -fs/2 ~ +fs/2 (fftshift 적용)
+        주파수 축 (fftshift 로 오름차순 정렬).
+        N 이 짝수이면 -fs/2 ~ fs/2 - fs/N, 홀수이면 ±(fs/2 - fs/(2N))
     X : ndarray (N,)
         복소 스펙트럼 (1/N 로 정규화 — 진폭 해석 용이)
     """
@@ -213,8 +215,23 @@ def hilbert_envelope(x):
 # ---------------------------------------------------------------
 # Order analysis 재샘플링 (각도 기반)
 # ---------------------------------------------------------------
-def resampling(time, v_sample, degree_sample, f_resampling, trig_rot):
+def resampling(time, v_sample, degree_sample, f_resampling, trig_rot, f_cut=None):
     """각도 축으로 등간격 재샘플링.
+
+    재샘플링한 신호가 나타낼 수 있는 가장 높은 차수는 `f_resampling / 2` 이다.
+    회전 주파수가 `f_shaft` 인 순간에 이 차수는 `f_resampling / 2 * f_shaft` (Hz)
+    에 해당한다. 회전에 동기된 성분은 차수가 `f_resampling / 2` 보다 낮으면
+    회전 속도와 관계없이 에일리어싱을 일으키지 않는다. 주파수가 고정된 성분
+    (구조 공진, 광대역 잡음)은 회전이 느릴수록 차수가 커지므로, 가장 느린 회전
+    주파수 `f_shaft_min` 에서의 한계 `f_resampling / 2 * f_shaft_min` (Hz) 보다
+    높은 성분이 차수 축에서 에일리어싱을 일으킨다.
+
+    기본 대책은 `f_resampling` 을 크게 잡는 것이다
+    (`f_resampling >= fs / f_shaft_min` 이면 충분하다). 그렇게 잡지 않을 때에는
+    `f_cut` 에 차단 주파수 (`f_cut <= f_resampling / 2 * f_shaft_min`) 를 주어
+    재샘플링 전에 저역통과 필터를 적용한다. 다만 차단 주파수가 고정되어 있으므로
+    회전이 빠른 구간에서는 관심 차수의 성분까지 제거될 수 있다. 관심 차수의
+    성분이 가장 빠른 회전에서도 `f_cut` 보다 낮을 때에만 이 필터를 쓴다.
 
     Parameters
     ----------
@@ -228,11 +245,18 @@ def resampling(time, v_sample, degree_sample, f_resampling, trig_rot):
         회전 1바퀴당 샘플 수
     trig_rot : int
         1이면 정수 바퀴만 유지 (뒤쪽 절단)
+    f_cut : float, optional
+        재샘플링 전에 적용할 저역통과 필터의 차단 주파수 (Hz).
+        기본값 None 이면 필터를 적용하지 않는다.
 
     Returns
     -------
     t_resampling, v_resampling, degree_resampling, f_resampling
     """
+    if f_cut is not None:
+        fs = 1.0 / (time[1] - time[0])
+        v_sample = filtering_zerophase(v_sample, fs, 'low', f_cut=f_cut)
+
     idx_zero_deg = degree_sample == 0
     time = time[~idx_zero_deg]
     v_sample = v_sample[~idx_zero_deg]
@@ -313,7 +337,9 @@ def OMEDA(x, FilterSize=5, remain=False):
     FilterSize : int
         필터 길이
     remain : bool
-        True면 원 신호 길이 유지
+        True면 출력의 길이를 원 신호와 같게 한다 (앞의 `FilterSize - 1` 샘플은
+        신호가 시작되기 전의 0이 섞인 값이다). 필터는 `remain` 과 관계없이
+        앞 끝의 열을 뺀 행렬에서 구한다 (컨볼루션 보정).
 
     Returns
     -------
@@ -331,21 +357,22 @@ def OMEDA(x, FilterSize=5, remain=False):
         else:
             X0[n, n:] = x
 
-    if remain:
-        X0 = X0[:, 0:N]
-    else:
-        X0 = X0[:, FilterSize:N]
+    # 필터는 0이 섞인 앞 끝의 열을 뺀 행렬에서 구한다 (컨볼루션 보정)
+    X0_valid = X0[:, FilterSize:N]
 
-    autocorr = X0 @ X0.T
+    autocorr = X0_valid @ X0_valid.T
     autocorr_inv = np.linalg.pinv(autocorr)
-    F = autocorr_inv @ X0
+    F = autocorr_inv @ X0_valid
 
-    K = X0 * F
+    K = X0_valid * F
     dnorm = np.sum(K, axis=0)
     idx = np.argmax(dnorm)
 
     f_MED = F[:, idx]
-    y_MED = X0.T @ f_MED
+    if remain:
+        y_MED = X0[:, 0:N].T @ f_MED
+    else:
+        y_MED = X0_valid.T @ f_MED
 
     return f_MED, y_MED
 
