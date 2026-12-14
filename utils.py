@@ -13,7 +13,7 @@ filtering(x, fs, ftype, f_low, f_high, f_cut, order=4)
 filtering_zerophase(x, fs, ftype, f_low, f_high, f_cut, order=4)
                                             Butterworth 필터 — 영위상 (sosfiltfilt)
 hilbert_envelope(x)                         힐베르트 포락선
-resampling(t, v, deg, f_resampling, trig)   각도 기반 재샘플링 (order analysis)
+resampling(t, v, deg, f_resampling, trig, f_cut=None)   각도 기반 재샘플링 (order analysis)
 OMEDA(x, FilterSize=5, remain=False)        최소엔트로피 디콘볼루션
 feature_time(v)                             RMS / Skew / Kurt / CF
 feature_freq(v, fs, band)                   주파수 대역별 RMS
