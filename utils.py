@@ -13,7 +13,7 @@ filtering(x, fs, ftype, f_low, f_high, f_cut, order=4)
 filtering_zerophase(x, fs, ftype, f_low, f_high, f_cut, order=4)
                                             Butterworth 필터 — 영위상 (sosfiltfilt)
 hilbert_envelope(x)                         힐베르트 포락선
-resampling(t, v, deg, f_resampling, trig, f_cut=None)   각도 기반 재샘플링 (order analysis)
+resampling(t, v, deg, f_resampling, trig, f_cut=None)   각도 기반 리샘플링 (order analysis)
 OMEDA(x, FilterSize=5, remain=False)        최소엔트로피 디콘볼루션
 feature_time(v)                             RMS / Skew / Kurt / CF
 feature_freq(v, fs, band)                   주파수 대역별 RMS
@@ -213,12 +213,12 @@ def hilbert_envelope(x):
 
 
 # ---------------------------------------------------------------
-# Order analysis 재샘플링 (각도 기반)
+# Order analysis 리샘플링 (각도 기반)
 # ---------------------------------------------------------------
 def resampling(time, v_sample, degree_sample, f_resampling, trig_rot, f_cut=None):
-    """각도 축으로 등간격 재샘플링.
+    """각도 축으로 등간격 리샘플링.
 
-    재샘플링한 신호가 나타낼 수 있는 가장 높은 차수는 `f_resampling / 2` 이다.
+    리샘플링한 신호가 나타낼 수 있는 가장 높은 차수는 `f_resampling / 2` 이다.
     회전 주파수가 `f_shaft` 인 순간에 이 차수는 `f_resampling / 2 * f_shaft` (Hz)
     에 해당한다. 회전에 동기된 성분은 차수가 `f_resampling / 2` 보다 낮으면
     회전 속도와 관계없이 에일리어싱을 일으키지 않는다. 주파수가 고정된 성분
@@ -229,7 +229,7 @@ def resampling(time, v_sample, degree_sample, f_resampling, trig_rot, f_cut=None
     기본 대책은 `f_resampling` 을 크게 잡는 것이다
     (`f_resampling >= fs / f_shaft_min` 이면 충분하다). 그렇게 잡지 않을 때에는
     `f_cut` 에 차단 주파수 (`f_cut <= f_resampling / 2 * f_shaft_min`) 를 주어
-    재샘플링 전에 저역통과 필터를 적용한다. 다만 차단 주파수가 고정되어 있으므로
+    리샘플링 전에 저역통과 필터를 적용한다. 다만 차단 주파수가 고정되어 있으므로
     회전이 빠른 구간에서는 관심 차수의 성분까지 제거될 수 있다. 관심 차수의
     성분이 가장 빠른 회전에서도 `f_cut` 보다 낮을 때에만 이 필터를 쓴다.
 
@@ -246,7 +246,7 @@ def resampling(time, v_sample, degree_sample, f_resampling, trig_rot, f_cut=None
     trig_rot : int
         1이면 정수 바퀴만 유지 (뒤쪽 절단)
     f_cut : float, optional
-        재샘플링 전에 적용할 저역통과 필터의 차단 주파수 (Hz).
+        리샘플링 전에 적용할 저역통과 필터의 차단 주파수 (Hz).
         기본값 None 이면 필터를 적용하지 않는다.
 
     Returns
